@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-ZA" data-theme="light"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muxo | Developer sandbox</title>
+<link rel="stylesheet" href="/portal/tokens.css"><link rel="stylesheet" href="/portal/style.css">
+<script defer src="/portal/app.js"></script></head>
+<body><header><nav><strong>Skunkworks Digital / Muxo</strong><a href="/openapi.json">OpenAPI JSON</a></nav></header>
+<main><section><small>DEVELOPER PORTAL</small><h1>Network API sandbox</h1>
+<p>Test two CAMARA operations with fictional identities. No operator connection.</p></section>
+<article id="manage" hidden>
+<h2>My applications</h2>
+<button id="login">Sign in with Microsoft</button>
+<div id="apps" hidden>
+<label for="name">Application name</label>
+<input id="name" maxlength="60" placeholder="Application name">
+<button id="register">Register application</button>
+<p>Rotate to issue an eight-hour key and invalidate the previous key. Copy the new key before leaving this page.</p>
+<div id="list"></div>
+<button id="logout">End local session</button>
+</div>
+<p id="notice" role="status"></p></article>
+<label for="key">Sandbox bearer key</label><div class="key"><input id="key" type="password" autocomplete="off" placeholder="Paste your short-lived key"><button id="clear">Clear session</button></div>
+<div class="grid"><article><h2>Request</h2>
+<label for="op">Operation</label><select id="op"><option value="/number-verification/v2/verify">Number Verification</option><option value="/sim-swap/v2/check">SIM Swap</option><option value="/sandbox/events">Tenant audit history</option></select>
+<div id="device"><label for="phone">Test identity</label><select id="phone"><option value="+12025550100">Device A · matched · swap 3 hours ago</option><option value="+12025550101">Device B · unmatched · swap 720 hours ago</option></select></div>
+<div id="window" hidden><label for="hours">Lookback in hours (1–2400)</label><input id="hours" type="number" min="1" max="2400" required value="240"></div>
+<pre id="preview"></pre><button id="run">Send request</button></article>
+<article><h2>Response</h2><div id="status" role="status">Waiting for a request</div><pre id="result"></pre></article></div>
+<details><summary>Getting started and permissions</summary><p>Ask the sandbox administrator for a short-lived key. The console sends it only to this service. Clear the session when finished.</p><p>Number Verification requires number-verification:verify. SIM Swap requires sim-swap:check. The last 50 tenant events require audit:read. Each key allows 60 authorised requests per minute.</p></details></main></body></html>
