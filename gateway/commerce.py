@@ -19,6 +19,16 @@ subscriptions = Table(
     Column("verify", Integer, nullable=False),
     Column("swap", Integer, nullable=False),
 )
+usage_events = Table(
+    "muxo_sandbox_usage_events", ledger,
+    Column("request_id", String(36), primary_key=True),
+    Column("owner", String(64), nullable=False, index=True),
+    Column("application_id", String(36), nullable=False),
+    Column("period", String(7), nullable=False),
+    Column("operation", String(64), nullable=False),
+    Column("at", String(40), nullable=False),
+    Column("units", Integer, nullable=False),
+)
 
 
 def period(now=None):
@@ -65,7 +75,7 @@ def configure(db, app_id, quota, enabled=True, month=None):
         return status(conn, owner, month)
 
 
-def reserve(conn, partition, scope, now):
+def reserve(conn, partition, scope, now, request_id):
     """Reserve one authorised attempted operation atomically across all owner's apps."""
     from gateway.management import apps
 
@@ -83,6 +93,11 @@ def reserve(conn, partition, scope, now):
         condition, subscriptions.c.enabled.is_(True), subscriptions.c.used < subscriptions.c.quota
     ).values({subscriptions.c.used: subscriptions.c.used + 1, counter: counter + 1}))
     if result.rowcount == 1:
+        conn.execute(usage_events.insert().values(
+            request_id=request_id, owner=owner, application_id=partition[4:],
+            period=month, operation=scope,
+            at=datetime.fromtimestamp(now, UTC).isoformat(), units=1,
+        ))
         return
     row = status(conn, owner, month)
     if not row["enabled"]:
