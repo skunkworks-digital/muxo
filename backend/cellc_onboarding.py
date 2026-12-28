@@ -22,10 +22,21 @@ class CellCOnboarding:
         )
 
     def readiness(self) -> dict:
-        url = urlsplit(self.sandbox_url)
         missing = []
-        if (url.scheme != "https" or not url.hostname or url.username
-                or url.password or url.query or url.fragment):
+        try:
+            url = urlsplit(self.sandbox_url)
+            valid_url = (
+                url.scheme == "https"
+                and bool(url.hostname)
+                and not url.username
+                and not url.password
+                and not url.query
+                and not url.fragment
+            )
+            _ = url.port
+        except ValueError:
+            valid_url = False
+        if not valid_url:
             missing.append("operator-issued_https_sandbox_url")
         if not self.client_id:
             missing.append("operator-issued_client_id")
