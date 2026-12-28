@@ -1,0 +1,6 @@
+**
+!gateway/
+!gateway/*.py
+!gateway/requirements.txt
+!gateway/portal/
+!gateway/portal/*

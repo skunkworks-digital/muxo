@@ -1,0 +1,27 @@
+name: Muxo sandbox
+on:
+  pull_request:
+    paths: ['gateway/**', 'tests/test_gateway.py', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r gateway/requirements.txt httpx==0.29.0 pytest==9.2.0
+      - run: |
+          export MUXO_DB_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$MUXO_DB_PASSWORD"
+          docker compose -f compose.sandbox.yaml up -d --build --wait
+          curl -fsS http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/portal/app.js > /dev/null
+          docker run -d --name muxo-ci -e POSTGRES_PASSWORD="$MUXO_DB_PASSWORD" -p 127.0.0.1:5433:5432 postgres:16-alpine
+          for i in {1..30}; do docker exec muxo-ci pg_isready -h 127.0.0.1 -U postgres && break || sleep 1; done
+          MUXO_TEST_DB="postgresql+psycopg://postgres:$MUXO_DB_PASSWORD@127.0.0.1:5433/postgres" python -m pytest -q tests/test_gateway.py
