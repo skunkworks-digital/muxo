@@ -2,6 +2,10 @@
 
 Monorepo for experimental SMS gateway with FastAPI backend and React UI.
 
+## In-house developer sandbox
+
+See the [developer sandbox runbook](gateway/README.md) for the isolated gateway, CAMARA test contracts and optional Entra management. Review the [release readiness dashboard](docs/release-readiness.md) before deployment. No live operator access is enabled.
+
 ## Backend
 
 - Python 3.11 + FastAPI
