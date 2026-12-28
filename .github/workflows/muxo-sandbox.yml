@@ -2,6 +2,10 @@ name: Muxo sandbox
 on:
   pull_request:
     paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
+  push:
+    branches: [main]
+    paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -25,3 +29,8 @@ jobs:
           docker run -d --name muxo-ci -e POSTGRES_PASSWORD="$MUXO_DB_PASSWORD" -p 127.0.0.1:5433:5432 postgres:16-alpine
           for i in {1..30}; do docker exec muxo-ci pg_isready -h 127.0.0.1 -U postgres && break || sleep 1; done
           MUXO_TEST_DB="postgresql+psycopg://postgres:$MUXO_DB_PASSWORD@127.0.0.1:5433/postgres" python -m pytest -q tests
+      - name: Tear down isolated test infrastructure
+        if: always()
+        run: |
+          MUXO_DB_PASSWORD=ci-teardown docker compose -f compose.sandbox.yaml down -v --remove-orphans
+          docker rm -f muxo-ci || true
