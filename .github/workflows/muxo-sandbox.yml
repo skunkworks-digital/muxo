@@ -1,13 +1,10 @@
 name: Muxo sandbox
 on:
-  push:
-    branches: [main]
-    paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
   pull_request:
-    paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
+    paths: ['gateway/**', 'backend/delivery_outbox.py', 'backend/mail_message.py', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
   push:
     branches: [main]
-    paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
+    paths: ['gateway/**', 'backend/delivery_outbox.py', 'backend/mail_message.py', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
   workflow_dispatch:
 permissions:
   contents: read
