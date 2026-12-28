@@ -37,6 +37,7 @@ def install(app, clients, issue, key_dependency):
     keys = jwt.PyJWKClient(base + "/discovery/v2.0/keys", timeout=5)
     db = app.state.db
     registry.create_all(db)
+    app.state.management_enabled = True
 
     def principal(request: Request, credential=key_dependency):
         if not credential:
@@ -82,6 +83,13 @@ def install(app, clients, issue, key_dependency):
     @app.get("/identity/config", include_in_schema=False)
     def config():
         return {"tenant": tenant, "spa": spa, "api": audience}
+
+    @app.get("/subscription")
+    def subscription(owner=identity):
+        from gateway.commerce import status
+
+        with db.connect() as conn:
+            return status(conn, owner)
 
     @app.get("/applications")
     def listing(owner=identity):

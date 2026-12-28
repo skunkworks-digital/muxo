@@ -39,3 +39,29 @@ Set MUXO_TENANT_ID, MUXO_SPA_ID and MUXO_API_ID to their GUIDs before starting C
 The console uses authorisation code with PKCE, a short-lived state check and an in-memory access token. End local session clears this page without signing out of Microsoft globally. Application names and ownership persist in PostgreSQL. Each application has one active eight-hour sandbox key for the two simulated operations. Rotation invalidates its predecessor. Revocation leaves registration and history intact. Management events use an owner partition. A sandbox key cannot administer apps or read audit logs.
 
 Before enabling shared access, verify assigned and unassigned users, cross-owner denial, sign-out and fresh sign-in against the real directory. Automated tests use ephemeral signing keys and a substituted signing-key resolver. No live Microsoft session or operator integration is exercised.
+
+
+## Developer subscription and usage controls
+
+Managed applications share one monthly sandbox quota per authenticated developer account
+(the existing single-tenant Entra tenant + object-ID owner partition). This is not
+yet an external organisation or reseller tenancy model. Local operator-issued
+test keys remain separate, for private diagnostics only.
+
+After an authorised user registers an application, a trusted host operator can grant
+that owner's current UTC-month quota:
+
+```sh
+docker compose -f compose.sandbox.yaml exec gateway python -m gateway.commerce <registered-app-uuid> --quota <approved-limit>
+```
+
+Set an approved quota explicitly; no commercial price is assumed. Append `--disabled`
+to suspend the account's managed API access. Quota changes cannot reset usage or
+reduce the limit below recorded consumption. No entitlement is automatically
+renewed at the UTC month boundary. Application key rotation does not reset usage.
+Authenticated attempted operations are reserved atomically before handler execution;
+schema failures after authorisation may consume quota. Invalid credentials,
+unauthorised scopes and rejected quota requests do not consume quota.
+`GET /subscription` and the signed-in portal read the persisted current month's
+quota and operation counters. They do not expose another owner's account.
+No invoices, payment collection, monetary charges or live operator calls are enabled.

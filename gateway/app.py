@@ -131,6 +131,12 @@ def permit(scope):
             count = client["used"] if client["minute"] == minute else 0
             if count >= 60:
                 raise HTTPException(429)
+            if client["tenant"].startswith("app_"):
+                if not request.app.state.management_enabled:
+                    raise HTTPException(403)
+                from gateway.commerce import reserve
+
+                reserve(conn, client["tenant"], scope, now)
             conn.execute(
                 update(clients)
                 .where(clients.c.digest == digest)
@@ -151,8 +157,11 @@ def create_app(url=None):
         redoc_url=None,
     )
     app.state.db = db
+    from gateway.commerce import ledger
     from gateway.management import install
 
+    ledger.create_all(db)
+    app.state.management_enabled = False
     install(app, clients, issue, key_dependency)
     static = Path(__file__).parent / "portal"
 
@@ -222,7 +231,7 @@ def create_app(url=None):
         if status == 401:
             response.headers["WWW-Authenticate"] = "Bearer"
         if status == 429:
-            response.headers["Retry-After"] = str(60 - int(time.time()) % 60)
+            response.headers["Retry-After"] = (exc.headers or {}).get("Retry-After", str(60 - int(time.time()) % 60))
         return response
 
     @app.get("/", include_in_schema=False)
@@ -293,6 +302,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     engine = create_engine(os.environ["MUXO_SANDBOX_DB"])
     metadata.create_all(engine)
+    if args.tenant.startswith("app_"):
+        parser.error("Managed app partitions require Entra application management")
     if args.action == "issue":
         print(issue(engine, args.tenant, args.scope or [VERIFY, CHECK], args.hours))
     else:
