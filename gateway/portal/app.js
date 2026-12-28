@@ -79,6 +79,13 @@ async function initialiseManagement() {
       finally { btn.disabled=false; }
     };
   }
+  async function usage() {
+    const res=await fetch("/subscription",{mode:"same-origin",redirect:"error",headers:{Authorization:"Bearer "+access}});
+    if(!res.ok) throw Error("Unable to read subscription ("+res.status+")");
+    const data=await res.json();
+    el("subscription").textContent=data.enabled ? data.period+" UTC · "+data.used+" / "+data.quota+" calls · Verification "+data.numberVerification+" · SIM swap "+data.simSwap+" · billing disabled" : data.period+" UTC · No active sandbox entitlement. Contact your administrator.";
+  }
+  el("refresh-usage").onclick=run(usage);
   async function list(){
     const records=await call();
     el("list").replaceChildren();
@@ -120,6 +127,7 @@ async function initialiseManagement() {
   if(!response.ok) return notify("Microsoft sign-in failed. Check the SPA registration.");
   access=(await response.json()).access_token;
   await list();
+  await usage();
   el("apps").hidden=false;
   el("login").hidden=true;
 }
