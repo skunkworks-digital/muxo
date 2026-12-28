@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
 from gateway.app import create_app
+from gateway.commerce import configure
 
 
 @pytest.fixture
@@ -100,6 +101,8 @@ def test_lifecycle(management):
         ).status_code
 
     first = rotate()
+    assert check(first) == 403
+    configure(c.app.state.db, record["id"], 10)
     assert check(first) == 200
     assert c.get("/applications", headers=first).status_code == 401
     assert c.get("/sandbox/events", headers=first).status_code == 403
@@ -114,3 +117,39 @@ def test_partial_config(monkeypatch, tmp_path):
     monkeypatch.delenv("MUXO_TENANT_ID", raising=False)
     with pytest.raises(ValueError):
         create_app("sqlite:///" + str(tmp_path / "partial.db"))
+
+
+def test_shared_subscription_metering(management):
+    c, headers, url = management
+    h, other = headers(), headers(oid=str(uuid4()))
+    first = c.post("/applications", json={"name": "First"}, headers=h).json()
+    second = c.post("/applications", json={"name": "Second"}, headers=h).json()
+    assert c.get("/subscription").status_code == 401
+    assert c.get("/subscription", headers=h).json()["enabled"] is False
+    configure(c.app.state.db, first["id"], 2)
+
+    def key(app):
+        result = c.post("/applications/" + app["id"] + "/rotate", json={}, headers=h)
+        return {"Authorization": "Bearer " + result.json()["key"]}
+
+    k1, k2 = key(first), key(second)
+    assert c.get("/subscription", headers=k1).status_code == 401
+    assert c.post("/number-verification/v2/verify", json={"phoneNumber": "+12025550100"}, headers=k1).status_code == 200
+    assert c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=k2).status_code == 200
+    new_key = key(first)
+    result = c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=new_key)
+    assert result.status_code == 429
+    assert int(result.headers["Retry-After"]) > 0
+    actual = c.get("/subscription", headers=h).json()
+    assert actual["used"] == 2 and actual["quota"] == 2
+    assert actual["numberVerification"] == actual["simSwap"] == 1
+    assert actual["billingEnabled"] is False
+    assert c.get("/subscription", headers=other).json()["used"] == 0
+    with TestClient(create_app(url)) as fresh:
+        assert fresh.get("/subscription", headers=h).json() == actual
+        fresh.app.state.db.dispose()
+    with pytest.raises(ValueError):
+        configure(c.app.state.db, second["id"], 1)
+    configure(c.app.state.db, second["id"], 5, enabled=False)
+    assert c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=k2).status_code == 403
+    assert c.get("/subscription", headers=h).json()["used"] == 2
