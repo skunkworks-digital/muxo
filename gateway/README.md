@@ -29,3 +29,13 @@ This subset uses locally issued keys in place of operator OAuth and network auth
 ## Tests
 
 Use Python 3.12 in an isolated environment. Install gateway/requirements.txt, pytest and httpx. Run python -m pytest -q tests/test_gateway.py. Default tests use temporary SQLite files. MUXO_TEST_DB may point to a disposable PostgreSQL database only. The CI workflow also starts the Compose stack and checks its HTTP endpoints.
+
+## Optional Microsoft Entra application management
+
+Use two single-tenant registrations. The API must issue v2 access tokens, expose api://<API ID>/applications.manage as a delegated scope and define the Muxo.Developer user role. Assign only approved developers. Grant the SPA that delegated scope. Register the exact portal origin with a trailing slash as an SPA redirect URI. Use HTTPS for shared deployments. Never add a client secret to the SPA.
+
+Set MUXO_TENANT_ID, MUXO_SPA_ID and MUXO_API_ID to their GUIDs before starting Compose. All unset leaves management disabled. Partial configuration stops startup. The hosted release dashboard is separate from the portal. Use the portal root for login. Disable query-string logging on any upstream proxy.
+
+The console uses authorisation code with PKCE, a short-lived state check and an in-memory access token. End local session clears this page without signing out of Microsoft globally. Application names and ownership persist in PostgreSQL. Each application has one active eight-hour sandbox key for the two simulated operations. Rotation invalidates its predecessor. Revocation leaves registration and history intact. Management events use an owner partition. A sandbox key cannot administer apps or read audit logs.
+
+Before enabling shared access, verify assigned and unassigned users, cross-owner denial, sign-out and fresh sign-in against the real directory. Automated tests use ephemeral signing keys and a substituted signing-key resolver. No live Microsoft session or operator integration is exercised.

@@ -55,7 +55,7 @@ events = Table(
 )
 
 
-def issue(db, tenant, scopes, hours=8):
+def issue(db, tenant, scopes, hours=8, *, transaction=None):
     if (
         not re.fullmatch("[a-zA-Z0-9_-]{1,64}", tenant)
         or not scopes
@@ -64,7 +64,9 @@ def issue(db, tenant, scopes, hours=8):
     ):
         raise ValueError("Invalid tenant, scope or lifetime")
     token = "mx_test_" + secrets.token_urlsafe(32)
-    with db.begin() as conn:
+    from contextlib import nullcontext
+
+    with db.begin() if transaction is None else nullcontext(transaction) as conn:
         conn.execute(
             clients.insert().values(
                 digest=hashlib.sha256(token.encode()).hexdigest(),
@@ -144,11 +146,14 @@ def create_app(url=None):
     metadata.create_all(db)
     app = FastAPI(
         title="Muxo developer sandbox",
-        version="0.2.0-alpha.1",
+        version="0.3.0-alpha.1",
         docs_url=None,
         redoc_url=None,
     )
     app.state.db = db
+    from gateway.management import install
+
+    install(app, clients, issue, key_dependency)
     static = Path(__file__).parent / "portal"
 
     @app.middleware("http")
@@ -193,7 +198,7 @@ def create_app(url=None):
                 "Cache-Control": "no-store",
                 "X-Content-Type-Options": "nosniff",
                 "Referrer-Policy": "no-referrer",
-                "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+                "Content-Security-Policy": "default-src 'self'; connect-src 'self' https://login.microsoftonline.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             }
         )
         return response

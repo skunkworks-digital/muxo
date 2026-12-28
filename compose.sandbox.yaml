@@ -24,6 +24,9 @@ services:
     environment:
       MUXO_SANDBOX_DB: postgresql+psycopg://muxo:${MUXO_DB_PASSWORD}@database/sandbox
       PYTHONDONTWRITEBYTECODE: "1"
+      MUXO_TENANT_ID: ${MUXO_TENANT_ID:-}
+      MUXO_API_ID: ${MUXO_API_ID:-}
+      MUXO_SPA_ID: ${MUXO_SPA_ID:-}
     ports: ["127.0.0.1:8080:8080"]
     networks: [private, console]
     read_only: true

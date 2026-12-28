@@ -7,6 +7,18 @@
 <body><header><nav><strong>Skunkworks Digital / Muxo</strong><a href="/openapi.json">OpenAPI JSON</a></nav></header>
 <main><section><small>DEVELOPER PORTAL</small><h1>Network API sandbox</h1>
 <p>Test two CAMARA operations with fictional identities. No operator connection.</p></section>
+<article id="manage" hidden>
+<h2>My applications</h2>
+<button id="login">Sign in with Microsoft</button>
+<div id="apps" hidden>
+<label for="name">Application name</label>
+<input id="name" maxlength="60" placeholder="Application name">
+<button id="register">Register application</button>
+<p>Rotate to issue an eight-hour key and invalidate the previous key. Copy the new key before leaving this page.</p>
+<div id="list"></div>
+<button id="logout">End local session</button>
+</div>
+<p id="notice" role="status"></p></article>
 <label for="key">Sandbox bearer key</label><div class="key"><input id="key" type="password" autocomplete="off" placeholder="Paste your short-lived key"><button id="clear">Clear session</button></div>
 <div class="grid"><article><h2>Request</h2>
 <label for="op">Operation</label><select id="op"><option value="/number-verification/v2/verify">Number Verification</option><option value="/sim-swap/v2/check">SIM Swap</option><option value="/sandbox/events">Tenant audit history</option></select>
