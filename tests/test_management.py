@@ -120,6 +120,8 @@ def test_partial_config(monkeypatch, tmp_path):
 
 
 def test_shared_subscription_metering(management):
+    from sqlalchemy import select
+    from gateway.commerce import usage_events
     c, headers, url = management
     h, other = headers(), headers(oid=str(uuid4()))
     first = c.post("/applications", json={"name": "First"}, headers=h).json()
@@ -134,8 +136,9 @@ def test_shared_subscription_metering(management):
 
     k1, k2 = key(first), key(second)
     assert c.get("/subscription", headers=k1).status_code == 401
-    assert c.post("/number-verification/v2/verify", json={"phoneNumber": "+12025550100"}, headers=k1).status_code == 200
-    assert c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=k2).status_code == 200
+    r1 = c.post("/number-verification/v2/verify", json={"phoneNumber": "+12025550100"}, headers=k1)
+    r2 = c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=k2)
+    assert r1.status_code == r2.status_code == 200
     new_key = key(first)
     result = c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=new_key)
     assert result.status_code == 429
@@ -153,3 +156,14 @@ def test_shared_subscription_metering(management):
     configure(c.app.state.db, second["id"], 5, enabled=False)
     assert c.post("/sim-swap/v2/check", json={"phoneNumber": "+12025550100"}, headers=k2).status_code == 403
     assert c.get("/subscription", headers=h).json()["used"] == 2
+    with c.app.state.db.connect() as conn:
+        rows = conn.execute(select(usage_events).where(
+            usage_events.c.application_id.in_([first["id"], second["id"]])
+        )).mappings().all()
+    assert len(rows) == 2
+    assert {row["request_id"] for row in rows} == {
+        r1.headers["x-request-id"], r2.headers["x-request-id"]
+    }
+    assert {row["application_id"] for row in rows} == {first["id"], second["id"]}
+    assert len({row["owner"] for row in rows}) == 1
+    assert sum(row["units"] for row in rows) == 2

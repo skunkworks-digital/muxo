@@ -65,3 +65,10 @@ unauthorised scopes and rejected quota requests do not consume quota.
 `GET /subscription` and the signed-in portal read the persisted current month's
 quota and operation counters. They do not expose another owner's account.
 No invoices, payment collection, monetary charges or live operator calls are enabled.
+
+As of alpha 0.4.0, every admitted managed API request also creates a durable
+usage event in the same transaction as its quota reservation. Each event stores
+the server-generated request ID, owner partition, application, UTC month,
+operation, timestamp and one unit. Denied requests create no usage event.
+No request body, subscriber number or key is stored. Existing historical
+aggregate counters are preserved; pre-upgrade events are not fabricated.

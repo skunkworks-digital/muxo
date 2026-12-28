@@ -11,6 +11,8 @@
 | Cell C onboarding configuration | [Onboarding CI passed](https://github.com/skunkworks-digital/muxo/actions/runs/52299251236) for the same commit. Configuration checks do not establish carrier access. |
 | Public project website | [Pages build and deployment passed](https://github.com/skunkworks-digital/muxo/actions/runs/52299241734); this is the static website, not deployment of the gateway. |
 | Entra application management | Code and simulated token tests present. Live registration, assigned-user and unassigned-user tests pending. |
+| Developer subscriptions and metering | PR #20 merged: explicitly provisioned monthly owner-account quota, persisted counters, suspension and portal summary. Alpha 0.4.0 adds transactional request-level usage events. No monetary billing enabled. |
+| In-house messaging | PR #21 merged: consent-gated delivery outbox and MIME construction. External transport not enabled. |
 | Operator APIs | Disabled; confirmed entitlement, consent, secure token handling and commercial agreement pending. |
 | Shared/production gateway | Not verified or approved. Keep it loopback-only. |
 
@@ -25,6 +27,7 @@ A historical green run does not certify a different commit. Before promotion, ma
 ## Next acceptance gates
 
 - [ ] Register the approved single-tenant Entra API and SPA; test sign-in, assignment, owner isolation, revocation and persistence after reconnecting.
+- [ ] Approve organisation-level account model, prices, invoicing, tax and payment processing before enabling paid billing.
 - [ ] Review retention, consent, privacy, external rate limiting, TLS and monitoring before shared sandbox access.
 - [ ] Obtain documented carrier sandbox entitlement and approved API contracts before any operator adapter or live request.
 - [ ] Validate an authorised target host, backups, restore procedure and rollback before any deployment of the gateway.

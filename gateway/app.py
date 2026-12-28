@@ -136,7 +136,7 @@ def permit(scope):
                     raise HTTPException(403)
                 from gateway.commerce import reserve
 
-                reserve(conn, client["tenant"], scope, now)
+                reserve(conn, client["tenant"], scope, now, request.state.request_id)
             conn.execute(
                 update(clients)
                 .where(clients.c.digest == digest)
@@ -152,7 +152,7 @@ def create_app(url=None):
     metadata.create_all(db)
     app = FastAPI(
         title="Muxo developer sandbox",
-        version="0.3.0-alpha.1",
+        version="0.4.0-alpha.1",
         docs_url=None,
         redoc_url=None,
     )
@@ -168,6 +168,7 @@ def create_app(url=None):
     @app.middleware("http")
     async def boundary(request: Request, call_next):
         rid = str(uuid.uuid4())
+        request.state.request_id = rid
         corr = request.headers.get("x-correlator", rid)
         if not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,128}", corr):
             corr = rid
