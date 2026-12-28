@@ -1,8 +1,5 @@
 name: Muxo sandbox
 on:
-  push:
-    branches: [main]
-    paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
   pull_request:
     paths: ['gateway/**', 'tests/**', 'compose.sandbox.yaml', '.github/workflows/muxo-sandbox.yml']
 permissions:
