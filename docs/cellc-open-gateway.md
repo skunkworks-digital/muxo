@@ -9,11 +9,32 @@ consent requirements, scopes, error contracts, rate limits, commercial terms,
 and subsequent production approval for Number Verification and SIM Swap
 in a consent-based fraud-prevention application.
 
-The GSMA lists those products for Cell C:
-https://www.gsma.com/solutions-and-impact/gsma-open-gateway/gsma_orgs/south-africa-launches-and-certifications/
+## Public evidence — verified 28 December 2026
 
-No Cell C developer portal link or live API endpoint was verified in that listing.
-Contact Cell C via an official business/partner channel to obtain onboarding details.
+| Evidence | Finding |
+| --- | --- |
+| [GSMA South Africa launches and certifications](https://www.gsma.com/solutions-and-impact/gsma-open-gateway/gsma_orgs/south-africa-launches-and-certifications/) | Lists Cell C Number Verification and SIM Swap as launched. Cell C's certification cell is blank and no developer-portal URL is linked. The page was last modified on 4 March 2024; it is not a current entitlement confirmation. |
+| [GSMA Open Gateway API Sandbox](https://open-gateway.gsma.com/sandbox) | Separate standards-testing environment with CAMARA APIs, supporting Client Credentials, CIBA, Authorization Code and JWT Bearer flows. It is not a Cell C operator sandbox or commercial entitlement. |
+| [Cell C business contact](https://www.cellc.co.za/cellc/contact-us-business) | Official business desk: business@cellc.co.za; business sales: 084 1234. Request referral to the Open Gateway / network API team. No dedicated API contact was verified. |
+
+The self-hosted Muxo sandbox remains the default for development and uses only
+fictional test identities. No external sandbox credentials or production
+endpoint have been obtained. No Cell C-specific developer documentation or
+sandbox entitlement was confirmed in the public research.
+
+## Provider request checklist
+
+- Official developer portal/contact and approved operator sandbox URL.
+- Current supported API versions and OpenAPI files for Number Verification
+  and SIM Swap.
+- Onboarding eligibility, commercial terms, test identities, scope and
+  authentication/consent requirements.
+- Sandbox client provisioning, permitted test flows, error semantics,
+  quotas, security requirements and production acceptance criteria.
+- Data-processing and retention requirements, incident support and explicit
+  approval of Muxo's intended consent-based fraud-prevention use case.
+
+Do not use live subscriber data while these gates are outstanding.
 
 ## Release gate
 
