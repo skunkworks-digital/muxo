@@ -64,8 +64,8 @@ async function initialiseManagement() {
     }));
   };
   el("logout").onclick = () => { access=""; clearSession(); location.replace("/"); };
-  async function call(path="",method="GET",body) {
-    const res=await fetch("/applications"+path,{method,mode:"same-origin",redirect:"error",
+  async function call(path="/applications",method="GET",body) {
+    const res=await fetch(path,{method,mode:"same-origin",redirect:"error",
       headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},
       body:method==="POST"?JSON.stringify(body||{}):undefined});
     if(!res.ok) throw Error("Request rejected ("+res.status+"). Check permissions or sign in again.");
@@ -86,6 +86,25 @@ async function initialiseManagement() {
     el("subscription").textContent=data.enabled ? data.period+" UTC · "+data.used+" / "+data.quota+" calls · Verification "+data.numberVerification+" · SIM swap "+data.simSwap+" · billing disabled" : data.period+" UTC · No active sandbox entitlement. Contact your administrator.";
   }
   el("refresh-usage").onclick=run(usage);
+  el("number-validation").onsubmit=async event=>{
+    event.preventDefault();
+    const input=el("validate-phone");
+    const button=el("validate-number");
+    const result=el("validation-result");
+    const phoneNumber=input.value.trim();
+    button.disabled=true;
+    result.textContent="Checking format…";
+    try {
+      const data=await call("/phone-number/validate","POST",{phoneNumber});
+      result.textContent=data.valid
+        ? "Valid format · "+data.e164+" · Region: "+(data.region||"Unavailable")+" · Original carrier: "+(data.originalCarrier||"Unavailable")+" · Line status: unchecked"
+        : "The number does not match a valid numbering plan.";
+    } catch(e) {
+      result.textContent=e.message;
+    } finally {
+      button.disabled=false;
+    }
+  };
   async function list(){
     const records=await call();
     el("list").replaceChildren();
@@ -98,7 +117,7 @@ async function initialiseManagement() {
         button.onclick=run(async()=>{
           if(!confirm(action+" the key for "+record.name+"? Existing access will stop.")) return;
           const rotate=action==="Rotate";
-          const data=await call("/"+record.id+(rotate?"/rotate":"/key"),rotate?"POST":"DELETE");
+          const data=await call("/applications/"+record.id+(rotate?"/rotate":"/key"),rotate?"POST":"DELETE");
           clearSession();
           el("key").value=data.key||"";
           notify(rotate?"New key loaded in the sandbox bearer field. Select and copy it now.":"Key revoked.");
@@ -109,7 +128,7 @@ async function initialiseManagement() {
     }
   }
   el("register").onclick=run(async()=>{
-    await call("","POST",{name:el("name").value.trim()});
+    await call("/applications","POST",{name:el("name").value.trim()});
     el("name").value="";
     notify("Registered. Rotate to generate a key.");
     await list();

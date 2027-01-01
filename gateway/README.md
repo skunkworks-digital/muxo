@@ -40,6 +40,19 @@ The console uses authorisation code with PKCE, a short-lived state check and an 
 
 Before enabling shared access, verify assigned and unassigned users, cross-owner denial, sign-out and fresh sign-in against the real directory. Automated tests use ephemeral signing keys and a substituted signing-key resolver. No live Microsoft session or operator integration is exercised.
 
+### Offline phone number validation
+
+Signed-in developers can validate a number from **My applications** or send
+`POST /phone-number/validate` with a JSON `phoneNumber` string. South African
+national numbers default to `ZA`. Use international notation beginning with
+`+` for other countries. The route uses the Python port of
+[Google libphonenumber](https://github.com/google/libphonenumber) to check
+numbering-plan validity and return E.164 format, region and original carrier
+metadata when available. The response always reports `lineStatus: "not_checked"`.
+Number data is processed locally without carrier requests or storing the input
+in the gateway audit. The audit records the operation and status. Validation
+does not consume CAMARA sandbox quota.
+
 
 ## Developer subscription and usage controls
 
