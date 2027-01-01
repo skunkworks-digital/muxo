@@ -75,6 +75,37 @@ def test_denied(management, claim, expected):
     )
 
 
+def test_offline_number_validation(management):
+    c, headers, _ = management
+    path = "/phone-number/validate"
+    body = {"phoneNumber": "+1 (202) 555-0100"}
+
+    assert c.post(path, json=body).status_code == 401
+    assert c.post(path, json=body, headers=headers(roles=[])).status_code == 403
+    invalid_input = c.post(path, json={"phoneNumber": "invalid"}, headers=headers())
+    assert invalid_input.status_code == 400
+
+    result = c.post(path, json=body, headers=headers())
+    assert result.status_code == 200
+    assert result.json() == {
+        "valid": True,
+        "e164": "+12025550100",
+        "region": "US",
+        "originalCarrier": None,
+        "lineStatus": "not_checked",
+    }
+    invalid = c.post(path, json={"phoneNumber": "+1 202"}, headers=headers())
+    assert invalid.status_code == 200
+    assert invalid.json() == {
+        "valid": False,
+        "e164": None,
+        "region": None,
+        "originalCarrier": None,
+        "lineStatus": "not_checked",
+    }
+    assert c.get("/subscription", headers=headers()).json()["used"] == 0
+
+
 def test_lifecycle(management):
     c, headers, url = management
     h = headers()

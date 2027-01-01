@@ -2,10 +2,20 @@
 
 import os
 from hashlib import sha256
+from typing import Literal
 from uuid import UUID, uuid4
 
 import jwt
 from fastapi import Depends, HTTPException, Request
+from phonenumbers import (
+    NumberParseException,
+    PhoneNumberFormat,
+    carrier,
+    format_number,
+    is_valid_number,
+    parse,
+    region_code_for_number,
+)
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Column, MetaData, String, Table, select
 
@@ -22,6 +32,19 @@ apps = Table(
 class Registration(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,59}$")
+
+
+class PhoneNumberInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    phoneNumber: str = Field(max_length=40, pattern=r"^\+?[0-9 ().-]+$")
+
+
+class PhoneNumberValidation(BaseModel):
+    valid: bool
+    e164: str | None = None
+    region: str | None = None
+    originalCarrier: str | None = None
+    lineStatus: Literal["not_checked"] = "not_checked"
 
 
 def install(app, clients, issue, key_dependency):
@@ -83,6 +106,25 @@ def install(app, clients, issue, key_dependency):
     @app.get("/identity/config", include_in_schema=False)
     def config():
         return {"tenant": tenant, "spa": spa, "api": audience}
+
+    @app.post(
+        "/phone-number/validate",
+        response_model=PhoneNumberValidation,
+        dependencies=[identity],
+    )
+    def validate_number(body: PhoneNumberInput):
+        try:
+            number = parse(body.phoneNumber, "ZA")
+        except NumberParseException:
+            return PhoneNumberValidation(valid=False)
+        if not is_valid_number(number):
+            return PhoneNumberValidation(valid=False)
+        return PhoneNumberValidation(
+            valid=True,
+            e164=format_number(number, PhoneNumberFormat.E164),
+            region=region_code_for_number(number),
+            originalCarrier=carrier.name_for_number(number, "en") or None,
+        )
 
     @app.get("/subscription")
     def subscription(owner=identity):

@@ -19,6 +19,14 @@
 <h3>Monthly sandbox usage</h3>
 <p id="subscription" role="status"></p>
 <button id="refresh-usage">Refresh usage</button>
+<h3>Offline phone number validation</h3>
+<p>Checks numbering-plan format and original carrier assignment. Live line status and current carrier are not checked.</p>
+<form id="number-validation">
+<label for="validate-phone">South African or international phone number</label>
+<input id="validate-phone" type="tel" inputmode="tel" autocomplete="off" maxlength="40" required>
+<button id="validate-number" type="submit">Validate number</button>
+</form>
+<p id="validation-result" role="status"></p>
 <button id="logout">End local session</button>
 </div>
 <p id="notice" role="status"></p></article>
